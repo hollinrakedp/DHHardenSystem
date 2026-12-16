@@ -6,7 +6,7 @@ function Invoke-LocalGPO {
     .DESCRIPTION
     The 'Invoke-LocalGPO' function applies GPO's against the local system. Many of the GPO's provided follow the DISA STIG GPO's and are labeled as 'DISA GPO' in the parameter help. The additional Non-DISA GPO's provided are to configure some common settings or applied against Multi-User Stand Alone (MUSA) system. GPO's are imported using Microsoft's LGPO tool (LGPO.exe). The GPO's have been converted to '*.policyrules' text-based files.
 
-    The DISA GPOs included are based on the April 2026 GPO package.
+    The DISA GPOs included are based on the October 2026 GPO package.
 
     Keep in mind the following:
      - For the GPOs that configure the OS, a warning will be displayed if the OS is mismatched but it will apply the selected GPO.
@@ -17,10 +17,10 @@ function Invoke-LocalGPO {
 
     .NOTES
     Name         - Invoke-LocalGPO
-    Version      - 1.14
+    Version      - 1.15
     Author       - Darren Hollinrake
     Date Created - 2021-07-24
-    Date Updated - 2026-05-25
+    Date Updated - 2026-10-28
 
     .LINK
     https://public.cyber.mil/stigs/gpo/
@@ -38,7 +38,7 @@ function Invoke-LocalGPO {
     DISA STIG (v2r11) - Configures Google Chrome in alignment with the corresponding DISA STIG. This applies Computer settings.
 
     .PARAMETER Defender
-    DISA STIG (v2r8) - Configures Windows Defender AV in alignment with the corresponding DISA STIG. This applies Computer settings.
+    DISA STIG (v2r10) - Configures Windows Defender AV in alignment with the corresponding DISA STIG. This applies Computer settings.
 
     .PARAMETER DisplayLogonInfo
     Module Provided - After a user logs in successfully, displays the previous logon information (Last Logon Date, Failed logon attempts).
@@ -47,7 +47,7 @@ function Invoke-LocalGPO {
     DISA STIG (v2r5) - Configures Edge (Chromium-based) in alignment with the corresponding DISA STIG. This applies Computer settings.
 
     .PARAMETER Firefox
-    DISA STIG (v6r7) - Configures Firefox in alignment with the corresponding DISA STIG. This applies Computer settings.
+    DISA STIG (v6r9) - Configures Firefox in alignment with the corresponding DISA STIG. This applies Computer settings.
 
     .PARAMETER IE11
     DISA STIG (v2r7) - Configures IE11 in alignment with the corresponding DISA STIG. This applies both User and Computer settings.
@@ -86,13 +86,13 @@ function Invoke-LocalGPO {
     Module Provided - Configures the requirement for the user to press Ctrl + Alt + Del on the lock screen to bring up the login prompt.
 
     .PARAMETER OS
-    DISA GPO - Configures the OS using the specified OS STIG. Valid values are 'Win10', 'Win11', 'Server2016', 'Server2019', and 'Server2022'. This applies both User and Computer settings.
+    DISA GPO - Configures the OS using the specified OS STIG. Valid values are 'Win10', 'Win11', 'Server2016', 'Server2019', 'Server2022', and 'Server2025'. This applies both User and Computer settings unless otherwise specified.
         Windows 10 - v3r6
-        Windows 11 - v2r7
+        Windows 11 - v2r11
         Server 2016 - v2r10
-        Server 2019 - v3r8 (Computer Settings Only)
-        Server 2022 - v2r8 (Computer Settings Only)
-        Server 2025 - v1r1
+        Server 2019 - v3r9 (Computer Settings Only)
+        Server 2022 - v2r11 (Computer Settings Only)
+        Server 2025 - v1r4
 
     .PARAMETER CustomGPO
     Imports any custom Policy Analyzer .PolicyRules files located in the 'GPO\Custom' folder. These files are applied to the system in alphabetical order after all other items have been applied.
@@ -127,8 +127,6 @@ function Invoke-LocalGPO {
         [Parameter(ValueFromPipelineByPropertyName)]
         [switch]$AcrobatProDC,
         [Parameter(ValueFromPipelineByPropertyName)]
-        [switch]$AcrobatReaderDC,
-        [Parameter(ValueFromPipelineByPropertyName)]
         [ValidateSet('Audit', 'Enforce')]
         [string]$AppLocker,
         [Parameter(ValueFromPipelineByPropertyName)]
@@ -159,7 +157,7 @@ function Invoke-LocalGPO {
         [Parameter(ValueFromPipelineByPropertyName)]
         [switch]$RequireCtrlAltDel,
         [Parameter(ValueFromPipelineByPropertyName)]
-        [ValidateSet('Win10', 'Win11', 'Server2016', 'Server2019', 'Server2022')]
+        [ValidateSet('Win10', 'Win11', 'Server2016', 'Server2019', 'Server2022', 'Server2025')]
         [string]$OS,
         [Parameter(ValueFromPipelineByPropertyName)]
         [switch]$CustomGPO,
@@ -194,8 +192,8 @@ function Invoke-LocalGPO {
         AcrobatProDC {
             if ($PSCmdlet.ShouldProcess("AcrobatProDC: $AcrobatProDC", "Apply GPO")) {
                 Write-LogEntry -Tee:$Tee "HardenSystem: GPO: Apply - Adobe Acrobat Pro DC"
-                $Results += Import-LGPOPolicyRules -Name "AcrobatProDC (Computer)" -PolicyRulesPath "$ModuleGPOPath\Computer - STIG - DoD Adobe Acrobat Pro DC Continuous v2r1.PolicyRules" -LogFilePath "$GPOFullLogPath" -WhatIf:$WhatIfPreference -Tee:$Tee
-                $Results += Import-LGPOPolicyRules -Name "AcrobatProDC (User)" -PolicyRulesPath "$ModuleGPOPath\User - STIG - DoD Adobe Acrobat Pro DC Continuous v2r1.PolicyRules" -LogFilePath "$GPOFullLogPath" -WhatIf:$WhatIfPreference -Tee:$Tee
+                $Results += Import-LGPOPolicyRules -Name "AcrobatProDC (Computer)" -PolicyRulesPath "$DoDGPOPath\Computer - STIG - DoD Adobe Acrobat Pro DC Continuous v2r1.PolicyRules" -LogFilePath "$GPOFullLogPath" -WhatIf:$WhatIfPreference -Tee:$Tee
+                $Results += Import-LGPOPolicyRules -Name "AcrobatProDC (User)" -PolicyRulesPath "$DoDGPOPath\User - STIG - DoD Adobe Acrobat Pro DC Continuous v2r1.PolicyRules" -LogFilePath "$GPOFullLogPath" -WhatIf:$WhatIfPreference -Tee:$Tee
             }
         }
         Applocker {
@@ -221,7 +219,7 @@ function Invoke-LocalGPO {
         Defender {
             if ($PSCmdlet.ShouldProcess("Defender: $Defender", "Apply GPO")) {
                 Write-LogEntry -Tee:$Tee -LogMessage "HardenSystem: GPO: Apply - Windows Defender Antivirus"
-                $Results += Import-LGPOPolicyRules -Name "Defender (Computer)" -PolicyRulesPath "$DoDGPOPath\Computer - STIG - DoD Windows Defender Antivirus v2r8.PolicyRules" -LogFilePath "$GPOFullLogPath" -WhatIf:$WhatIfPreference -Tee:$Tee
+                $Results += Import-LGPOPolicyRules -Name "Defender (Computer)" -PolicyRulesPath "$DoDGPOPath\Computer - STIG - DoD Windows Defender Antivirus v2r10.PolicyRules" -LogFilePath "$GPOFullLogPath" -WhatIf:$WhatIfPreference -Tee:$Tee
             }
         }
         DisplayLogonInfo {
@@ -239,7 +237,7 @@ function Invoke-LocalGPO {
         Firefox {
             if ($PSCmdlet.ShouldProcess("Firefox: $Firefox", "Apply GPO")) {
                 Write-LogEntry -Tee:$Tee -LogMessage "HardenSystem: GPO: Apply - Mozilla Firefox"
-                $Results += Import-LGPOPolicyRules -Name "Firefox (Computer)" -PolicyRulesPath "$DoDGPOPath\Computer - STIG - DoD Mozilla Firefox v6r7.PolicyRules" -LogFilePath "$GPOFullLogPath" -WhatIf:$WhatIfPreference -Tee:$Tee
+                $Results += Import-LGPOPolicyRules -Name "Firefox (Computer)" -PolicyRulesPath "$DoDGPOPath\Computer - STIG - DoD Mozilla Firefox v6r9.PolicyRules" -LogFilePath "$GPOFullLogPath" -WhatIf:$WhatIfPreference -Tee:$Tee
             }
         }
         IE11 {
@@ -311,8 +309,8 @@ function Invoke-LocalGPO {
         ReaderDC {
             if ($PSCmdlet.ShouldProcess("ReaderDC: $ReaderDC", "Apply GPO")) {
                 Write-LogEntry -Tee:$Tee -LogMessage "HardenSystem: GPO: Apply - Adobe Reader DC"
-                $Results += Import-LGPOPolicyRules -Name "Adobe Reader DC (Computer)" -PolicyRulesPath "$ModuleGPOPath\Computer - STIG - DoD Adobe Acrobat Reader DC Continuous v2r1.PolicyRules" -LogFilePath "$GPOFullLogPath" -WhatIf:$WhatIfPreference -Tee:$Tee
-                $Results += Import-LGPOPolicyRules -Name "Adobe Reader DC (User)" -PolicyRulesPath "$ModuleGPOPath\User - STIG - DoD Adobe Acrobat Reader DC Continuous v2r1.PolicyRules" -LogFilePath "$GPOFullLogPath" -WhatIf:$WhatIfPreference -Tee:$Tee
+                $Results += Import-LGPOPolicyRules -Name "Adobe Reader DC (Computer)" -PolicyRulesPath "$DoDGPOPath\Computer - STIG - DoD Adobe Acrobat Reader DC Continuous v2r1.PolicyRules" -LogFilePath "$GPOFullLogPath" -WhatIf:$WhatIfPreference -Tee:$Tee
+                $Results += Import-LGPOPolicyRules -Name "Adobe Reader DC (User)" -PolicyRulesPath "$DoDGPOPath\User - STIG - DoD Adobe Acrobat Reader DC Continuous v2r1.PolicyRules" -LogFilePath "$GPOFullLogPath" -WhatIf:$WhatIfPreference -Tee:$Tee
             }
         }
         RequireCtrlAltDel {
@@ -335,8 +333,8 @@ function Invoke-LocalGPO {
                     }
                     Win11 {
                         Write-LogEntry -Tee:$Tee -LogMessage "HardenSystem: GPO: Apply - Windows 11"
-                        $Results += Import-LGPOPolicyRules -Name "Windows 11 (Computer)" -PolicyRulesPath "$DoDGPOPath\Computer - STIG - DoD Windows 11 v2r7.PolicyRules" -LogFilePath "$GPOFullLogPath" -WhatIf:$WhatIfPreference -Tee:$Tee
-                        $Results += Import-LGPOPolicyRules -Name "Windows 11 (User)" -PolicyRulesPath "$DoDGPOPath\User - STIG - DoD Windows 11 v2r7.PolicyRules" -LogFilePath "$GPOFullLogPath" -WhatIf:$WhatIfPreference -Tee:$Tee
+                        $Results += Import-LGPOPolicyRules -Name "Windows 11 (Computer)" -PolicyRulesPath "$DoDGPOPath\Computer - STIG - DoD Windows 11 v2r11.PolicyRules" -LogFilePath "$GPOFullLogPath" -WhatIf:$WhatIfPreference -Tee:$Tee
+                        $Results += Import-LGPOPolicyRules -Name "Windows 11 (User)" -PolicyRulesPath "$DoDGPOPath\User - STIG - DoD Windows 11 v2r11.PolicyRules" -LogFilePath "$GPOFullLogPath" -WhatIf:$WhatIfPreference -Tee:$Tee
                     }
                     Server2016 {
                         Write-LogEntry -Tee:$Tee -LogMessage "HardenSystem: GPO: Apply - Windows Server 2016"
@@ -345,15 +343,16 @@ function Invoke-LocalGPO {
                     }
                     Server2019 {
                         Write-LogEntry -Tee:$Tee -LogMessage "HardenSystem: GPO: Apply - Windows Server 2019"
-                        $Results += Import-LGPOPolicyRules -Name "Windows Server 2019 (Computer)" -PolicyRulesPath "$DoDGPOPath\Computer - STIG - DoD Windows Server 2019 Member Server v3r8.PolicyRules" -LogFilePath "$GPOFullLogPath" -WhatIf:$WhatIfPreference -Tee:$Tee
+                        $Results += Import-LGPOPolicyRules -Name "Windows Server 2019 (Computer)" -PolicyRulesPath "$DoDGPOPath\Computer - STIG - DoD Windows Server 2019 Member Server v3r9.PolicyRules" -LogFilePath "$GPOFullLogPath" -WhatIf:$WhatIfPreference -Tee:$Tee
                     }
                     Server2022 {
                         Write-LogEntry -Tee:$Tee -LogMessage "HardenSystem: GPO: Apply - Windows Server 2022"
-                        $Results += Import-LGPOPolicyRules -Name "Windows Server 2022 (Computer)" -PolicyRulesPath "$DoDGPOPath\Computer - STIG - DoD Windows Server 2022 Member Server v2r8.PolicyRules" -LogFilePath "$GPOFullLogPath" -WhatIf:$WhatIfPreference -Tee:$Tee
+                        $Results += Import-LGPOPolicyRules -Name "Windows Server 2022 (Computer)" -PolicyRulesPath "$DoDGPOPath\Computer - STIG - DoD Windows Server 2022 Member Server v2r11.PolicyRules" -LogFilePath "$GPOFullLogPath" -WhatIf:$WhatIfPreference -Tee:$Tee
                     }
                     Server2025 {
                         Write-LogEntry -Tee:$Tee -LogMessage "HardenSystem: GPO: Apply - Windows Server 2025"
-                        $Results += Import-LGPOPolicyRules -Name "Windows Server 2025 (Computer)" -PolicyRulesPath "$DoDGPOPath\Computer - STIG - DoD Windows Server 2025 Member Server v1r1.PolicyRules" -LogFilePath "$GPOFullLogPath" -WhatIf:$WhatIfPreference -Tee:$Tee
+                        $Results += Import-LGPOPolicyRules -Name "Windows Server 2025 (Computer)" -PolicyRulesPath "$DoDGPOPath\Computer - STIG - DoD Windows Server 2025 Member Server v1r4.PolicyRules" -LogFilePath "$GPOFullLogPath" -WhatIf:$WhatIfPreference -Tee:$Tee
+                        $Results += Import-LGPOPolicyRules -Name "Windows Server 2025 (User)" -PolicyRulesPath "$DoDGPOPath\User - STIG - DoD Windows Server 2025 Member Server v1r4.PolicyRules" -LogFilePath "$GPOFullLogPath" -WhatIf:$WhatIfPreference -Tee:$Tee
                     }
                 }
             }
